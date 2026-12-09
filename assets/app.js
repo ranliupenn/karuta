@@ -1,5 +1,167 @@
 (function () {
   "use strict";
+  function setupDailyHero() {
+    var data = document.getElementById('daily-poems');
+    var hero = document.querySelector('.hero-art');
+    if (!data || !hero) return;
+    var poems = JSON.parse(data.textContent);
+    if (!poems.length) return;
+    var card = hero.querySelector('.paper-card');
+    var label = hero.querySelector('.paper-label');
+    var verse = card.querySelector('p');
+    var seal = hero.querySelector('.paper-seal');
+    var caption = hero.querySelector('.art-caption');
+    var timer;
+    function updateDailyHero() {
+      var now = new Date();
+      var dateKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'),
+                     String(now.getDate()).padStart(2, '0')].join('-');
+      if (hero.dataset.dailyDate !== dateKey) {
+        // UTC normalizes local calendar fields without daylight-saving offsets.
+        var day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+        var poem = poems[((day % poems.length) + poems.length) % poems.length];
+        label.textContent = poem.label;
+        verse.replaceChildren();
+        poem.poem.forEach(function (line, index) {
+          if (index) verse.appendChild(document.createElement('br'));
+          verse.appendChild(document.createTextNode(line));
+        });
+        seal.textContent = poem.kimariji;
+        caption.textContent = poem.caption;
+        card.setAttribute('href', poem.href);
+        card.setAttribute('aria-label', '阅读' + poem.label);
+        hero.dataset.dailyDate = dateKey;
+        hero.dataset.dailyPoem = String(poem.number);
+      }
+      window.clearTimeout(timer);
+      var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = window.setTimeout(updateDailyHero, midnight.getTime() - now.getTime() + 1000);
+    }
+    updateDailyHero();
+    window.addEventListener('pageshow', updateDailyHero);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) updateDailyHero();
+    });
+  }
+  setupDailyHero();
+  function setupGuideToc() {
+    var panel = document.getElementById('guide-sidebar');
+    if (!panel) return;
+    var toggle = document.querySelector('.guide-toc-toggle');
+    var closeButton = panel.querySelector('.guide-toc-close');
+    var backdrop = document.querySelector('.guide-toc-backdrop');
+    var nav = panel.querySelector('nav');
+    var groups = Array.from(panel.querySelectorAll('[data-guide-section]'));
+    var links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+    var targets = Array.from(document.querySelectorAll('.grammar-guide .guide-group, .grammar-guide .grammar-topic, #conjugation, .grammar-guide #sources'));
+    var desktop = window.matchMedia('(min-width:1200px)');
+    var opened = false;
+    var previousOverflow = '';
+    var activeId = null;
+    var activeGroup = null;
+    var scheduled = false;
+    document.documentElement.classList.add('has-guide-toc');
+
+    function close(restoreFocus) {
+      if (opened) document.body.style.overflow = previousOverflow;
+      opened = false;
+      toggle.setAttribute('aria-expanded', 'false');
+      panel.hidden = !desktop.matches;
+      panel.removeAttribute('role');
+      panel.removeAttribute('aria-modal');
+      backdrop.hidden = true;
+      if (restoreFocus && !desktop.matches) toggle.focus({preventScroll: true});
+    }
+    function open() {
+      previousOverflow = document.body.style.overflow;
+      opened = true;
+      panel.hidden = false;
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-modal', 'true');
+      backdrop.hidden = false;
+      document.body.style.overflow = 'hidden';
+      toggle.setAttribute('aria-expanded', 'true');
+      closeButton.focus({preventScroll: true});
+      keepCurrentVisible();
+    }
+    function keepCurrentVisible() {
+      if (panel.hidden) return;
+      var current = nav.querySelector('a[aria-current="location"]');
+      if (!current) return;
+      var item = current.getBoundingClientRect();
+      var bounds = nav.getBoundingClientRect();
+      if (item.top < bounds.top + 8) nav.scrollTop -= bounds.top + 8 - item.top;
+      else if (item.bottom > bounds.bottom - 8) nav.scrollTop += item.bottom - bounds.bottom + 8;
+    }
+    function update() {
+      scheduled = false;
+      var current = targets[0];
+      targets.forEach(function (target) {
+        if (target.getBoundingClientRect().top <= 130) current = target;
+      });
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
+        current = targets[targets.length - 1];
+      }
+      if (!current || current.id === activeId) return;
+      activeId = current.id;
+      var section = current.closest('.guide-group');
+      var groupId = section ? section.id : null;
+      groups.forEach(function (group) {
+        var selected = group.dataset.guideSection === groupId;
+        group.classList.toggle('is-current', selected);
+        if (groupId !== activeGroup) group.open = selected;
+      });
+      activeGroup = groupId;
+      links.forEach(function (link) {
+        if (link.hash === '#' + activeId) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      keepCurrentVisible();
+    }
+    function scheduleUpdate() {
+      if (!scheduled) { scheduled = true; window.requestAnimationFrame(update); }
+    }
+    function syncLayout() {
+      close(false);
+      toggle.hidden = desktop.matches;
+      scheduleUpdate();
+    }
+    toggle.addEventListener('click', function () { if (opened) close(true); else open(); });
+    closeButton.addEventListener('click', function () { close(true); });
+    backdrop.addEventListener('click', function () { close(true); });
+    nav.addEventListener('click', function (event) {
+      var link = event.target.closest('a[href^="#"]');
+      if (!link || desktop.matches) return;
+      close(false);
+      var target = document.getElementById(link.hash.slice(1));
+      if (target) {
+        var hadTabindex = target.hasAttribute('tabindex');
+        if (!hadTabindex) target.setAttribute('tabindex', '-1');
+        target.focus({preventScroll: true});
+        if (!hadTabindex) target.addEventListener('blur', function () { target.removeAttribute('tabindex'); }, {once: true});
+      }
+    });
+    document.addEventListener('keydown', function (event) {
+      if (!opened) return;
+      if (event.key === 'Escape') { event.preventDefault(); close(true); return; }
+      if (event.key !== 'Tab') return;
+      var focusable = Array.from(panel.querySelectorAll('a[href],button,summary')).filter(function (element) {
+        return element.getClientRects().length > 0;
+      });
+      var first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+    if (desktop.addEventListener) desktop.addEventListener('change', syncLayout);
+    else desktop.addListener(syncLayout);
+    window.addEventListener('scroll', scheduleUpdate, {passive: true});
+    window.addEventListener('resize', scheduleUpdate);
+    window.addEventListener('load', scheduleUpdate);
+    if (document.fonts) document.fonts.ready.then(scheduleUpdate);
+    syncLayout();
+    update();
+  }
+  setupGuideToc();
   function setupVerseGlosses() {
     var triggers = Array.from(document.querySelectorAll('.verse-word[data-grammar]'));
     if (!triggers.length) return;
@@ -133,6 +295,20 @@
   if (!input) return;
   document.querySelectorAll("[data-enhance]").forEach(function (el) { el.hidden = false; });
   var cards = Array.from(document.querySelectorAll(".poem-card"));
+  var searchLink = document.querySelector('.hero-search');
+  if (searchLink) searchLink.addEventListener('click', function () {
+    input.focus({preventScroll: true});
+    input.scrollIntoView({block: 'start'});
+  });
+  var randomLink = document.getElementById('random-poem');
+  if (randomLink && cards.length) {
+    function chooseRandomPoem() {
+      var card = cards[Math.floor(Math.random() * cards.length)];
+      randomLink.setAttribute('href', card.querySelector('a').getAttribute('href'));
+    }
+    chooseRandomPoem();
+    randomLink.addEventListener('click', chooseRandomPoem);
+  }
   var filters = Array.from(document.querySelectorAll("[data-filter]"));
   var count = document.getElementById("result-count");
   var empty = document.getElementById("no-results");
