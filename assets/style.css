@@ -73,3 +73,7 @@ html.has-guide-toc{scroll-padding-top:28px}.has-guide-toc .grammar-topic{scroll-
 @media(min-width:1200px){.has-guide-toc .guide-layout{display:grid;grid-template-columns:minmax(0,840px)224px;gap:48px;max-width:1160px;justify-content:center;align-items:start}.guide-sidebar{position:sticky;top:28px;right:auto;bottom:auto;z-index:2;width:auto;max-height:calc(100vh - 56px);margin-top:92px;padding:0 0 0 20px;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent}.guide-sidebar-head{padding-bottom:12px}.guide-toc-close{display:none}.guide-toc-group>summary{font-size:13px}.guide-floating-nav a{padding:6px 8px}.has-guide-toc .guide-page .site-footer{padding-bottom:38px}}
 @media(prefers-reduced-motion:reduce){html.has-guide-toc{scroll-behavior:auto}}
 @media print{.guide-sidebar,.guide-toc-toggle,.guide-toc-backdrop{display:none!important}.has-guide-toc .guide-layout{display:block;max-width:840px}}
+
+/* Sequential poem navigation. */
+.poem-pagination .poem-next{grid-column:2;text-align:right}
+@media(max-width:700px){.poem-pagination .poem-next{grid-column:1}}
