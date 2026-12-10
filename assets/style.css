@@ -77,3 +77,5 @@ html.has-guide-toc{scroll-padding-top:28px}.has-guide-toc .grammar-topic{scroll-
 /* Sequential poem navigation. */
 .poem-pagination .poem-next{grid-column:2;text-align:right}
 @media(max-width:700px){.poem-pagination .poem-next{grid-column:1}}
+
+.catalogue-heading{padding-top:55px}.catalogue-heading h1{font:500 40px/1.5 var(--serif);letter-spacing:2px;margin:0 0 24px}.catalogue-page .collection{padding-top:0}@media(max-width:700px){.catalogue-heading{padding-top:32px}.catalogue-heading h1{font-size:32px;margin-bottom:20px}}

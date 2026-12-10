@@ -43,7 +43,25 @@
       if (!document.hidden) updateDailyHero();
     });
   }
+  // The numbered directory has moved; search and poem cards stay on the homepage.
+  if (document.getElementById('daily-poems') && window.location.hash === '#catalogue') {
+    window.location.replace('catalogue.html');
+    return;
+  }
   setupDailyHero();
+  function setupRandomPoem() {
+    var link = document.getElementById('random-poem');
+    var data = document.getElementById('daily-poems');
+    if (!link || !data) return;
+    var poems = JSON.parse(data.textContent);
+    if (!poems.length) return;
+    function choose() {
+      link.setAttribute('href', poems[Math.floor(Math.random() * poems.length)].href);
+    }
+    choose();
+    link.addEventListener('click', choose);
+  }
+  setupRandomPoem();
   function setupGuideToc() {
     var panel = document.getElementById('guide-sidebar');
     if (!panel) return;
@@ -295,20 +313,13 @@
   if (!input) return;
   document.querySelectorAll("[data-enhance]").forEach(function (el) { el.hidden = false; });
   var cards = Array.from(document.querySelectorAll(".poem-card"));
-  var searchLink = document.querySelector('.hero-search');
-  if (searchLink) searchLink.addEventListener('click', function () {
+  function focusSearch() {
+    if (window.location.hash !== '#search') return;
     input.focus({preventScroll: true});
     input.scrollIntoView({block: 'start'});
-  });
-  var randomLink = document.getElementById('random-poem');
-  if (randomLink && cards.length) {
-    function chooseRandomPoem() {
-      var card = cards[Math.floor(Math.random() * cards.length)];
-      randomLink.setAttribute('href', card.querySelector('a').getAttribute('href'));
-    }
-    chooseRandomPoem();
-    randomLink.addEventListener('click', chooseRandomPoem);
   }
+  window.addEventListener('hashchange', focusSearch);
+  window.requestAnimationFrame(focusSearch);
   var filters = Array.from(document.querySelectorAll("[data-filter]"));
   var count = document.getElementById("result-count");
   var empty = document.getElementById("no-results");
