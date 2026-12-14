@@ -135,7 +135,6 @@
     ctx.fillText('读和歌，记歌牌', 100, 1250);
     ctx.fillStyle = color('--muted'); ctx.font = `400 23px ${sans}`;
     ctx.fillText('扫码阅读完整解读', 100, 1302);
-    ctx.font = `400 21px ${sans}`; ctx.fillText('ranliupenn.github.io/karuta', 100, 1343);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(qr, 780, 1190, 200, 200);
     const blob = await new Promise((resolve, reject) => canvas.toBlob(
       result => result ? resolve(result) : reject(new Error('PNG export failed')), 'image/png'));
